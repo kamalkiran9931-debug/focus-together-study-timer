@@ -3,7 +3,7 @@ import { createReadStream, existsSync } from 'node:fs';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
 const sessions = new Map();
 const maxAgeMs = 40_000;
 const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp4': 'video/mp4', '.svg': 'image/svg+xml' };
@@ -62,5 +62,5 @@ const server = createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT || 3000);
-server.listen(port, '0.0.0.0', () => console.log(`Focus Together listening on port ${port}`));
+server.listen(port, '0.0.0.0', () => console.log(`Focus Room listening on port ${port}`));
 
