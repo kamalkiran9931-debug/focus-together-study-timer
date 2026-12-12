@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://focus-room-rio-adi.onrender.com/sitemap.xml
+
