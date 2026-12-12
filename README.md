@@ -14,3 +14,11 @@ The site includes a `render.yaml` blueprint for a Node web service. Deploy this 
 
 Visitors can change their own timer duration. The public site does not expose controls for editing its shared content or background; changing those requires access to the hosting/project files.
 
+
+## Accounts and daily progress
+
+The account page is at /account.html. It stores only a username, a salted scrypt password hash, a login session, and daily study-time totals. Sign-up explains that the owner can see usernames and daily totals. No email or real name is requested.
+
+To enable accounts, add these private Render environment variables: DATABASE_URL (Neon connection string), ADMIN_USERNAME, and ADMIN_PASSWORD (at least 12 characters). Do not put secrets in Git or share them in chat. The owner account is created the first time the server initializes the database; later changes to ADMIN_PASSWORD do not reset an existing account password. The Neon database tables are created automatically at server startup. Without DATABASE_URL, timer and live-session features continue to work, while accounts show that setup is pending.
+
+Study progress is written while a signed-in user runs the timer. The admin dashboard is only available to the account named by ADMIN_USERNAME.
