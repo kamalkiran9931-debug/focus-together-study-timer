@@ -22,3 +22,12 @@ The account page is at /account.html. It stores only a username, a salted scrypt
 To enable accounts, add these private Render environment variables: DATABASE_URL (Neon connection string), ADMIN_USERNAME, and ADMIN_PASSWORD (at least 12 characters). Do not put secrets in Git or share them in chat. The owner account is created the first time the server initializes the database; later changes to ADMIN_PASSWORD do not reset an existing account password. The Neon database tables are created automatically at server startup. Without DATABASE_URL, timer and live-session features continue to work, while accounts show that setup is pending.
 
 Study progress is written while a signed-in user runs the timer. The admin dashboard is only available to the account named by ADMIN_USERNAME.
+
+
+## Pomodoro timer
+
+`/pomodoro.html` is a customisable Pomodoro timer: focus, short break and long break lengths, rounds before the long break, auto-start, sound, presets and a "what are you studying" label. Signed-in students have their settings, study time and finished Pomodoros saved in the database (tables `user_settings` and `daily_progress.pomodoros`, created automatically). Visitors who are not signed in keep their settings on their own device.
+
+## Student and admin sign-in
+
+`/account.html` has a Student / Admin sign-in switch. Students create their own account. The admin account is the one named by `ADMIN_USERNAME`; choosing Admin only works for that account, and the owner dashboard (student count, daily study time and Pomodoros) is shown only to it. Study streaks (a day counts after 5 minutes of study) are shown on each student's account page.

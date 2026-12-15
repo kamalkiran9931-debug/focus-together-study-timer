@@ -38,6 +38,8 @@ async function ensureDb() {
     await sql`CREATE TABLE IF NOT EXISTS app_sessions (token_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, expires_at TIMESTAMPTZ NOT NULL)`;
     await sql`CREATE INDEX IF NOT EXISTS app_sessions_expiry_idx ON app_sessions (expires_at)`;
     await sql`CREATE TABLE IF NOT EXISTS daily_progress (user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE, progress_day DATE NOT NULL, seconds INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (user_id, progress_day))`;
+    await sql`ALTER TABLE daily_progress ADD COLUMN IF NOT EXISTS pomodoros INTEGER NOT NULL DEFAULT 0`;
+    await sql`CREATE TABLE IF NOT EXISTS user_settings (user_id BIGINT PRIMARY KEY REFERENCES app_users(id) ON DELETE CASCADE, pomodoro JSONB NOT NULL DEFAULT '{}'::jsonb)`;
     const owner = String(process.env.ADMIN_USERNAME || '').trim().toLowerCase();
     const password = process.env.ADMIN_PASSWORD || '';
     if (owner && password.length >= 12) {
@@ -83,6 +85,27 @@ function tooMany(req) {
   recent.push(now); authAttempts.set(ip, recent);
   return recent.length > 12;
 }
+const streakMinSeconds = 300; // a day counts toward the streak after 5 minutes of study
+const dayNumber = day => Math.round(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
+function calcStreak(days, today) {
+  const nums = [...new Set(days.map(dayNumber))].sort((a, b) => b - a);
+  const todayNum = dayNumber(today);
+  const studiedToday = nums[0] === todayNum;
+  // Today does not break the streak until the day is over, so start from yesterday if needed.
+  let expected = studiedToday ? todayNum : todayNum - 1, current = 0;
+  for (const n of nums) { if (n === expected) { current++; expected--; } else if (n < expected) break; }
+  let best = 0, run = 0, prev = null;
+  for (const n of [...nums].reverse()) { run = prev !== null && n === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = n; }
+  return { current, best, studiedToday, minSeconds: streakMinSeconds };
+}
+function cleanPomodoro(d) {
+  d = d && typeof d === 'object' ? d : {};
+  const int = (v, min, max, fallback) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback; };
+  return {
+    focus: int(d.focus, 1, 180, 25), shortBreak: int(d.shortBreak, 1, 60, 5), longBreak: int(d.longBreak, 1, 120, 15), rounds: int(d.rounds, 2, 12, 4),
+    autoStart: d.autoStart === true, sound: d.sound !== false, label: String(d.label ?? '').normalize('NFKC').trim().slice(0, 60)
+  };
+}
 function cookie(res, token, maxAge) {
   const secure = '; Secure';
   res.setHeader('Set-Cookie', `focus_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`);
@@ -117,6 +140,7 @@ const server = createServer(async (req, res) => {
         const data = await body(req), username = String(data.username || '').trim().toLowerCase(), password = String(data.password || '');
         const rows = await sql`SELECT id,username,password_hash,role FROM app_users WHERE username=${username} LIMIT 1`;
         if (!rows.length || !await verifyPassword(password, rows[0].password_hash)) return send(res, 401, { error: 'Username or password is incorrect.' });
+        if (data.asAdmin === true && rows[0].role !== 'admin') return send(res, 403, { error: 'This account is not an admin account. Use the Student sign-in instead.' });
         const token = randomBytes(32).toString('base64url');
         await sql`INSERT INTO app_sessions (token_hash,user_id,expires_at) VALUES (${tokenDigest(token)},${rows[0].id},now()+interval '30 days')`;
         cookie(res, token, 30 * 24 * 60 * 60);
@@ -136,8 +160,10 @@ const server = createServer(async (req, res) => {
       if (path === '/api/progress' && req.method === 'GET') {
         const user = await signedIn(req);
         if (!user) return send(res, 401, { error: 'Sign in to see progress.' });
-        const rows = await sql`SELECT progress_day,seconds FROM daily_progress WHERE user_id=${user.id} AND progress_day >= CURRENT_DATE-29 ORDER BY progress_day DESC`;
-        return send(res, 200, { days: rows.map(r => ({ day: new Date(r.progress_day).toISOString().slice(0,10), seconds: r.seconds })) });
+        const rows = await sql`SELECT progress_day,seconds,pomodoros FROM daily_progress WHERE user_id=${user.id} AND progress_day >= CURRENT_DATE-29 ORDER BY progress_day DESC`;
+        const studied = await sql`SELECT progress_day::text AS day FROM daily_progress WHERE user_id=${user.id} AND seconds >= ${streakMinSeconds} ORDER BY progress_day DESC`;
+        const [{ today }] = await sql`SELECT CURRENT_DATE::text AS today`;
+        return send(res, 200, { days: rows.map(r => ({ day: new Date(r.progress_day).toISOString().slice(0,10), seconds: r.seconds, pomodoros: r.pomodoros })), streak: calcStreak(studied.map(r => r.day), today) });
       }
       if (path === '/api/progress/add' && req.method === 'POST') {
         const user = await signedIn(req);
@@ -147,11 +173,32 @@ const server = createServer(async (req, res) => {
         await sql`INSERT INTO daily_progress (user_id,progress_day,seconds) VALUES (${user.id},CURRENT_DATE,${seconds}) ON CONFLICT (user_id,progress_day) DO UPDATE SET seconds=LEAST(daily_progress.seconds+EXCLUDED.seconds,86400)`;
         return send(res, 200, { ok: true });
       }
+      if (path === '/api/progress/pomodoro' && req.method === 'GET') {
+        const user = await signedIn(req);
+        if (!user) return send(res, 401, { error: 'Sign in to load your saved Pomodoro settings.' });
+        const saved = await sql`SELECT pomodoro FROM user_settings WHERE user_id=${user.id} LIMIT 1`;
+        const today = await sql`SELECT pomodoros FROM daily_progress WHERE user_id=${user.id} AND progress_day=CURRENT_DATE LIMIT 1`;
+        return send(res, 200, { settings: cleanPomodoro(saved[0]?.pomodoro), today: today[0]?.pomodoros || 0 });
+      }
+      if (path === '/api/progress/pomodoro' && req.method === 'POST') {
+        const user = await signedIn(req);
+        if (!user) return send(res, 401, { error: 'Sign in to save Pomodoro settings.' });
+        const settings = cleanPomodoro(await body(req));
+        await sql`INSERT INTO user_settings (user_id,pomodoro) VALUES (${user.id},${JSON.stringify(settings)}::jsonb) ON CONFLICT (user_id) DO UPDATE SET pomodoro=EXCLUDED.pomodoro`;
+        return send(res, 200, { ok: true, settings });
+      }
+      if (path === '/api/progress/pomodoro/done' && req.method === 'POST') {
+        const user = await signedIn(req);
+        if (!user) return send(res, 401, { error: 'Sign in to save finished Pomodoros.' });
+        const rows = await sql`INSERT INTO daily_progress (user_id,progress_day,seconds,pomodoros) VALUES (${user.id},CURRENT_DATE,0,1) ON CONFLICT (user_id,progress_day) DO UPDATE SET pomodoros=LEAST(daily_progress.pomodoros+1,200) RETURNING pomodoros`;
+        return send(res, 200, { ok: true, today: rows[0].pomodoros });
+      }
       if (path === '/api/progress/admin' && req.method === 'GET') {
         const user = await signedIn(req);
         if (!user || user.role !== 'admin') return send(res, 403, { error: 'Owner access only.' });
-        const rows = await sql`SELECT u.username,p.progress_day,p.seconds FROM daily_progress p JOIN app_users u ON u.id=p.user_id WHERE p.progress_day >= CURRENT_DATE-29 ORDER BY p.progress_day DESC,u.username LIMIT 1000`;
-        return send(res, 200, { rows: rows.map(r => ({ username: r.username, day: new Date(r.progress_day).toISOString().slice(0,10), seconds: r.seconds })) });
+        const rows = await sql`SELECT u.username,p.progress_day,p.seconds,p.pomodoros FROM daily_progress p JOIN app_users u ON u.id=p.user_id WHERE p.progress_day >= CURRENT_DATE-29 ORDER BY p.progress_day DESC,u.username LIMIT 1000`;
+        const [{ students }] = await sql`SELECT count(*)::int AS students FROM app_users WHERE role='user'`;
+        return send(res, 200, { students, rows: rows.map(r => ({ username: r.username, day: new Date(r.progress_day).toISOString().slice(0,10), seconds: r.seconds, pomodoros: r.pomodoros })) });
       }
       return send(res, 404, { error: 'Not found.' });
     }

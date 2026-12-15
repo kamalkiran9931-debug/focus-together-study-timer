@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827">
+<title>Pomodoro Timer — Focus Room</title>
+<meta name="description" content="A free, customisable Pomodoro timer. Choose your own focus time, short break, long break and rounds. Sign in to save your settings and daily Pomodoros.">
+<link rel="canonical" href="https://focus-room-rio-adi.onrender.com/pomodoro.html">
+<style>
+:root{--accent:#ff8d85;--ink:#f5f7ff;--muted:#c3cde2;--line:#ffffff2e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);background:#101827;font:16px Inter,"Segoe UI",Arial,sans-serif}
+body[data-mode="short"]{--accent:#7ce8cb}
+body[data-mode="long"]{--accent:#a5bdff}
+.backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;background:#171b25}
+.backdrop video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.85)}
+.backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#09101dcc,#10182766 55%,#09101d99)}
+.wrap{position:relative;z-index:1;width:min(720px,100%);margin:0 auto;padding:20px 16px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.top a{color:#fff;text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:9px 14px;background:#ffffff14;font-size:14px}
+.top a:hover{background:#ffffff26}
+.card{border:1px solid var(--line);border-radius:22px;background:#0f1828c9;backdrop-filter:blur(8px);padding:clamp(18px,4vw,30px);margin-bottom:16px;box-shadow:0 18px 50px #0004}
+h1{margin:0 0 4px;font-size:clamp(24px,5vw,32px);letter-spacing:-.02em}
+.sub{margin:0 0 18px;color:var(--muted);font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px}
+.tabs button{height:42px;border:1px solid var(--line);border-radius:12px;background:#ffffff10;color:var(--ink);font:600 13px inherit;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:#14203a;border-color:transparent}
+.task{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:#0a1120b0;color:#fff;text-align:center;padding:0 12px;font:inherit;margin-bottom:20px}
+.task:focus,.set input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.dial{width:min(70vw,300px);aspect-ratio:1;margin:0 auto 18px;border-radius:50%;padding:9px;display:grid;place-items:center;background:conic-gradient(from -90deg,var(--accent) var(--p,100%),#ffffff2e 0);box-shadow:0 0 36px color-mix(in srgb,var(--accent) 35%,transparent)}
+.dial-in{width:100%;height:100%;border-radius:50%;background:#0b1322ee;display:grid;place-content:center;text-align:center}
+.clock{font-size:clamp(46px,13vw,68px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+.mode-name{margin-top:8px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.dots{display:flex;justify-content:center;gap:8px;margin-bottom:6px;min-height:16px}
+.dots i{width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);display:block}
+.dots i.done{background:var(--accent)}
+.dots i.now{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 40%,transparent)}
+.today{text-align:center;color:var(--muted);font-size:14px;margin:0 0 18px}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.btn{height:46px;padding:0 20px;border:1px solid var(--line);border-radius:14px;background:#ffffff14;color:#fff;font:650 14px inherit;cursor:pointer}
+.btn:hover{background:#ffffff26}
+.btn.main{min-width:140px;border:0;background:var(--accent);color:#14203a;font-weight:800}
+.btn.main:hover{filter:brightness(1.07)}
+button:focus-visible,a:focus-visible{outline:3px solid #bfffee;outline-offset:2px}
+h2{margin:0 0 4px;font-size:20px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
+.presets button{border:1px solid var(--line);border-radius:20px;background:#ffffff10;color:#fff;padding:8px 13px;font:600 12px inherit;cursor:pointer}
+.presets button:hover{background:#ffffff24}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.set{display:grid;gap:6px}
+.set label{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.set input[type=number]{height:44px;border:1px solid var(--line);border-radius:10px;background:#0a1120b0;color:#fff;padding:0 12px;font:600 17px inherit;width:100%}
+.toggles{display:grid;gap:10px;margin-top:16px}
+.toggles label{display:flex;gap:10px;align-items:center;font-size:14px;color:#e4eaf8}
+.toggles input{width:18px;height:18px;accent-color:var(--accent)}
+.note{margin:16px 0 0;font-size:13px;line-height:1.5;color:var(--muted)}
+.note a{color:#bfe6ff}
+.saved{min-height:18px;margin:10px 0 0;font-size:13px;color:#b8f5dc}
+@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.btn{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-mode="focus">
+<div class="backdrop" aria-hidden="true"><video id="bg" autoplay muted loop playsinline preload="auto"><source src="assets/background.mp4" type="video/mp4"></video></div>
+<main class="wrap">
+<header class="top"><a href="/">← Focus Room</a><a href="account.html" id="accountLink">Account</a></header>
+
+<section class="card" aria-label="Pomodoro timer">
+  <h1>Pomodoro Timer</h1>
+  <p class="sub">Focus in short rounds, then take a break. Make it yours in the settings below.</p>
+  <div class="tabs" role="group" aria-label="Timer mode">
+    <button type="button" data-mode="focus" aria-pressed="true">Focus</button>
+    <button type="button" data-mode="short" aria-pressed="false">Short break</button>
+    <button type="button" data-mode="long" aria-pressed="false">Long break</button>
+  </div>
+  <input class="task" id="label" maxlength="60" placeholder="What are you studying? (optional)" aria-label="What are you studying">
+  <div class="dial" id="dial"><div class="dial-in"><div class="clock" id="clock" aria-live="off">25:00</div><div class="mode-name" id="modeName">Focus</div></div></div>
+  <div class="dots" id="dots" aria-label="Rounds"></div>
+  <p class="today" id="today"></p>
+  <div class="controls">
+    <button class="btn main" id="start" type="button">Start</button>
+    <button class="btn" id="reset" type="button">Reset</button>
+    <button class="btn" id="skip" type="button">Skip →</button>
+  </div>
+  <p class="note" id="status" role="status"></p>
+</section>
+
+<section class="card" aria-label="Pomodoro settings">
+  <h2>Customise your Pomodoro</h2>
+  <p class="sub">Set times in minutes. Changes are saved automatically.</p>
+  <div class="presets" role="group" aria-label="Presets">
+    <button type="button" data-preset="25,5,15,4">Classic 25 / 5</button>
+    <button type="button" data-preset="15,3,10,4">Quick 15 / 3</button>
+    <button type="button" data-preset="50,10,30,3">Deep work 50 / 10</button>
+    <button type="button" data-preset="90,20,30,2">Long study 90 / 20</button>
+  </div>
+  <div class="grid">
+    <div class="set"><label for="focusMin">Focus (min)</label><input id="focusMin" type="number" min="1" max="180" step="1" inputmode="numeric"></div>
+    <div class="set"><label for="shortMin">Short break (min)</label><input id="shortMin" type="number" min="1" max="60" step="1" inputmode="numeric"></div>
+    <div class="set"><label for="longMin">Long break (min)</label><input id="longMin" type="number" min="1" max="120" step="1" inputmode="numeric"></div>
+    <div class="set"><label for="rounds">Rounds before long break</label><input id="rounds" type="number" min="2" max="12" step="1" inputmode="numeric"></div>
+  </div>
+  <div class="toggles">
+    <label><input id="autoStart" type="checkbox"> Start the next timer automatically</label>
+    <label><input id="sound" type="checkbox"> Play a sound when a timer ends</label>
+  </div>
+  <p class="saved" id="saved" role="status"></p>
+  <p class="note" id="accountNote"></p>
+</section>
+</main>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const DEFAULTS={focus:25,shortBreak:5,longBreak:15,rounds:4,autoStart:false,sound:true,label:''};
+const LS_SETTINGS='focus-room-pomodoro-v1',LS_TODAY='focus-room-pomodoro-today-v1';
+const NAMES={focus:'Focus',short:'Short break',long:'Long break'};
+let settings={...DEFAULTS},mode='focus',round=1,running=false,total=0,remaining=0,deadline=0,tick=null,pulse=null,lastFlush=0,user=null,doneToday=0,saveTimer=null,audio=null;
+
+const clamp=(v,min,max,fb)=>{const n=Math.round(Number(v));return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fb};
+function clean(d){d=d&&typeof d==='object'?d:{};return{focus:clamp(d.focus,1,180,25),shortBreak:clamp(d.shortBreak,1,60,5),longBreak:clamp(d.longBreak,1,120,15),rounds:clamp(d.rounds,2,12,4),autoStart:d.autoStart===true,sound:d.sound!==false,label:String(d.label??'').trim().slice(0,60)}}
+const secondsFor=m=>(m==='focus'?settings.focus:m==='short'?settings.shortBreak:settings.longBreak)*60;
+const todayKey=()=>new Date().toLocaleDateString('en-CA');
+async function api(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Request failed');return d}
+
+/* ---------- display ---------- */
+function fmt(n){const m=Math.floor(n/60),s=n%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')}
+function render(){
+  $('clock').textContent=fmt(remaining);
+  $('dial').style.setProperty('--p',(total>0?remaining/total*100:0)+'%');
+  $('modeName').textContent=NAMES[mode];
+  document.body.dataset.mode=mode;
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+  $('start').textContent=running?'Pause':(remaining<total?'Resume':'Start');
+  $('dots').innerHTML=Array.from({length:settings.rounds},(_,i)=>{const n=i+1,done=n<round||(mode!=='focus'&&n===round);return`<i class="${done?'done':''}${n===round&&mode==='focus'?' now':''}"></i>`}).join('');
+  $('today').textContent=`🍅 ${doneToday} ${doneToday===1?'Pomodoro':'Pomodoros'} finished today · Round ${round} of ${settings.rounds}`;
+  document.title=running?`${fmt(remaining)} · ${NAMES[mode]} — Focus Room`:'Pomodoro Timer — Focus Room';
+}
+function fillInputs(){$('focusMin').value=settings.focus;$('shortMin').value=settings.shortBreak;$('longMin').value=settings.longBreak;$('rounds').value=settings.rounds;$('autoStart').checked=settings.autoStart;$('sound').checked=settings.sound;$('label').value=settings.label}
+
+/* ---------- study time saved to the account (focus only) ---------- */
+function flush(){
+  if(!user||!lastFlush||mode!=='focus')return;
+  let secs=Math.floor((Date.now()-lastFlush)/1000);if(secs<1)return;
+  lastFlush+=secs*1000;
+  while(secs>0){const chunk=Math.min(60,secs);fetch('/api/progress/add',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({seconds:chunk}),keepalive:true}).catch(()=>{});secs-=chunk}
+}
+
+/* ---------- timer ---------- */
+function stopTimers(){clearInterval(tick);clearInterval(pulse);tick=pulse=null}
+function halt(){if(!running)return;flush();remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));stopTimers();running=false;lastFlush=0}
+function setMode(next,autostart){
+  halt();mode=next;total=remaining=secondsFor(mode);render();
+  if(autostart)start();
+}
+function start(){
+  if(running)return;
+  if(remaining<=0)remaining=total;
+  try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume?.()}catch{}
+  deadline=Date.now()+remaining*1000;lastFlush=Date.now();running=true;
+  tick=setInterval(update,250);pulse=setInterval(flush,30000);
+  $('status').textContent=mode==='focus'?(settings.label?`Focusing on: ${settings.label}`:'Focusing… you can do it!'):'Relax and breathe. Back soon!';
+  render();
+}
+function update(){remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));render();if(remaining===0)finish()}
+function finish(){
+  flush();stopTimers();running=false;lastFlush=0;beep();
+  let next;
+  if(mode==='focus'){
+    doneToday++;saveLocalToday();
+    if(user)api('/api/progress/pomodoro/done',{method:'POST',body:'{}'}).then(d=>{doneToday=d.today;render()}).catch(()=>{});
+    next=round>=settings.rounds?'long':'short';
+    $('status').textContent=next==='long'?'Great work! Time for a long break 🎉':'Pomodoro done! Take a short break ☕';
+  }else{
+    if(mode==='long')round=1;else round++;
+    next='focus';$('status').textContent='Break over. Ready for the next round?';
+  }
+  setMode(next,settings.autoStart);
+}
+function beep(){
+  if(!settings.sound||!audio)return;
+  try{const t=audio.currentTime;[784,784,1047].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain(),s=t+i*.26;o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.25,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.22);o.start(s);o.stop(s+.25)})}catch{}
+}
+
+$('start').onclick=()=>running?(halt(),$('status').textContent='Paused',render()):start();
+$('reset').onclick=()=>{setMode(mode,false);$('status').textContent=''};
+$('skip').onclick=()=>{
+  halt();
+  if(mode==='focus')setMode(round>=settings.rounds?'long':'short',false);
+  else{if(mode==='long')round=1;else round++;setMode('focus',false)}
+  $('status').textContent='';
+};
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode,false);$('status').textContent=''});
+
+/* ---------- settings: save to account when signed in, otherwise this device ---------- */
+function saveLocalToday(){try{localStorage.setItem(LS_TODAY,JSON.stringify({day:todayKey(),n:doneToday}))}catch{}}
+function persist(){
+  try{localStorage.setItem(LS_SETTINGS,JSON.stringify(settings))}catch{}
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    if(!user){$('saved').textContent='Saved on this device ✓';return}
+    try{await api('/api/progress/pomodoro',{method:'POST',body:JSON.stringify(settings)});$('saved').textContent='Saved to your account ✓'}
+    catch(e){$('saved').textContent='Could not save to your account: '+e.message}
+  },500);
+}
+function applySettings(){
+  const untouched=!running&&remaining===total;
+  if(round>settings.rounds)round=1;
+  if(untouched){total=remaining=secondsFor(mode)}
+  render();persist();
+}
+function readNumber(id,min,max,key){const v=clamp($(id).value,min,max,settings[key]);$(id).value=v;settings[key]=v}
+for(const [id,min,max,key] of [['focusMin',1,180,'focus'],['shortMin',1,60,'shortBreak'],['longMin',1,120,'longBreak'],['rounds',2,12,'rounds']])
+  $(id).addEventListener('change',()=>{readNumber(id,min,max,key);applySettings()});
+$('autoStart').onchange=e=>{settings.autoStart=e.target.checked;persist()};
+$('sound').onchange=e=>{settings.sound=e.target.checked;persist()};
+$('label').addEventListener('change',()=>{settings.label=$('label').value.trim().slice(0,60);persist()});
+document.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+  const [f,s,l,r]=b.dataset.preset.split(',').map(Number);
+  Object.assign(settings,{focus:f,shortBreak:s,longBreak:l,rounds:r});fillInputs();applySettings();
+});
+
+/* ---------- startup ---------- */
+async function init(){
+  try{const s=JSON.parse(localStorage.getItem(LS_SETTINGS)||'null');if(s)settings=clean(s)}catch{}
+  try{const t=JSON.parse(localStorage.getItem(LS_TODAY)||'null');if(t&&t.day===todayKey())doneToday=Number(t.n)||0}catch{}
+  try{
+    const me=await api('/api/account/me');user=me.user;
+    if(user){
+      const d=await api('/api/progress/pomodoro');
+      settings=clean(d.settings);doneToday=d.today;
+      $('accountNote').innerHTML=`Signed in as <b></b>. Your settings, study time and finished Pomodoros are saved to your account.`;
+      $('accountNote').querySelector('b').textContent=user.username;
+      $('accountLink').textContent=user.username;
+    }
+  }catch{}
+  if(!user)$('accountNote').innerHTML='You are not signed in, so these settings stay on this device. <a href="account.html">Sign in or create a free account</a> to save everything, including your daily study time and streak.';
+  total=remaining=secondsFor('focus');fillInputs();render();
+}
+window.addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)update()});
+const bg=$('bg');bg.playbackRate=.5;bg.addEventListener('canplay',()=>{bg.playbackRate=.5;bg.play().catch(()=>{})});
+init();
+})();
+</script>
+</body>
+</html>
