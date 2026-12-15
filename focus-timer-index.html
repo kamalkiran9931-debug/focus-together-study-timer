@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus Timer</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; color: white;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(135deg, #161a38, #37205d);
+}
+.app { width: min(900px, 92%); margin: auto; padding: 40px 0 60px; }
+h1 { text-align: center; margin: 0 0 8px; font-size: clamp(2rem, 6vw, 3.5rem); }
+.subtitle { text-align: center; color: #ffffffb8; margin-bottom: 28px; }
+.card {
+  background: #111427a8; border: 1px solid #ffffff25;
+  border-radius: 24px; padding: 28px;
+  box-shadow: 0 20px 70px #0004;
+}
+.timer {
+  text-align: center; font-size: clamp(4rem, 14vw, 7rem);
+  font-weight: 750; letter-spacing: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.status { min-height: 24px; text-align: center; color: #ffffffb8; margin-bottom: 15px; }
+.controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+button, input {
+  border: 1px solid #ffffff2b; border-radius: 12px;
+  padding: 12px 18px; color: white; font: inherit;
+}
+button { cursor: pointer; background: #ffffff12; transition: transform .16s, background .2s; }
+button:hover { background: #ffffff25; }
+button:active { transform: scale(.92); }
+button.primary { background: #c4b5fd; color: #19152a; font-weight: 700; }
+input { width: 90px; background: #ffffff12; }
+@media (max-width: 500px) { .card { padding: 20px 15px; } }
+</style>
+</head>
+<body>
+<main class="app">
+  <h1>Focus Timer</h1>
+  <p class="subtitle">Set a timer and focus ✨</p>
+  <section class="card">
+    <div class="timer" id="timer">25:00</div>
+    <div class="status" id="status">Ready when you are</div>
+    <div class="controls">
+      <label>Minutes <input id="minutes" type="number" min="1" max="180" value="25"></label>
+      <button class="primary" id="setBtn">Set Timer</button>
+      <button class="primary" id="startBtn">Start</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let remaining = 25 * 60;
+let endAt = null;
+let interval = null;
+
+function save() {
+  localStorage.setItem("focusTimerApp", JSON.stringify({
+    remaining, endAt, minutes: $("minutes").value
+  }));
+}
+function showTime() {
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  $("timer").textContent = `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function tick() {
+  if (endAt) remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  showTime();
+  save();
+  if (remaining <= 0) {
+    clearInterval(interval);
+    interval = null;
+    endAt = null;
+    $("status").textContent = "Timer complete! Great work 🎉";
+    save();
+  }
+}
+function setTimer() {
+  clearInterval(interval);
+  interval = null;
+  endAt = null;
+  const mins = Math.max(1, Math.min(180, Number($("minutes").value) || 25));
+  $("minutes").value = mins;
+  remaining = mins * 60;
+  $("status").textContent = "Timer set — ready to focus";
+  showTime();
+  save();
+}
+function start() {
+  if (remaining <= 0) setTimer();
+  if (interval) return;
+  endAt = Date.now() + remaining * 1000;
+  $("status").textContent = "Focus time — you've got this";
+  interval = setInterval(tick, 250);
+  tick();
+}
+function pause() {
+  if (!interval) return;
+  remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+  clearInterval(interval);
+  interval = null;
+  endAt = null;
+  $("status").textContent = "Paused";
+  showTime();
+  save();
+}
+function reset() {
+  clearInterval(interval);
+  interval = null;
+  endAt = null;
+  remaining = Math.max(1, Math.min(180, Number($("minutes").value) || 25)) * 60;
+  $("status").textContent = "Timer reset";
+  showTime();
+  save();
+}
+$("setBtn").onclick = setTimer;
+$("startBtn").onclick = start;
+$("pauseBtn").onclick = pause;
+$("resetBtn").onclick = reset;
+
+const saved = JSON.parse(localStorage.getItem("focusTimerApp") || "null");
+if (saved) {
+  $("minutes").value = saved.minutes || 25;
+  remaining = Number(saved.remaining) || 25 * 60;
+  if (saved.endAt && saved.endAt > Date.now()) {
+    endAt = saved.endAt;
+    interval = setInterval(tick, 250);
+    $("status").textContent = "Timer continued after refresh";
+    tick();
+  } else if (saved.endAt) {
+    remaining = 0;
+    $("status").textContent = "Timer complete! Great work 🎉";
+  }
+}
+showTime();
+</script>
+</body>
+</html>
