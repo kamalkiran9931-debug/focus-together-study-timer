@@ -2,8 +2,8 @@
    - Background picker (videos + animated colours); the choice is remembered after refresh
    - Press animation on every button
    No dependencies. Add to each page:
-     <link rel="stylesheet" href="assets/focus-fx.css">
-     <script src="assets/focus-fx.js" defer></script>
+     <link rel="stylesheet" href="focus-fx.css">
+     <script src="focus-fx.js" defer></script>
 */
 (() => {
   'use strict';
@@ -13,10 +13,10 @@
   const KEY = 'focusroom.bg.v1';
   const BASE = document.currentScript && document.currentScript.src
     ? new URL('.', document.currentScript.src).href
-    : 'assets/';
-  const MEDIA = BASE + 'bg/';
+    : './';
+  const MEDIA = BASE;
 
-  // To add a video: put <id>.mp4 and <id>.jpg in assets/bg/ and add a line here.
+  // To add a video: put <id>.mp4 and <id>.jpg in the site root and add a line here.
   const VIDEOS = [
     ['nier-2b', '2B Casual Pose'],
     ['bleach-ichigo', 'Ichigo Bankai'],
@@ -84,7 +84,7 @@
     v.addEventListener('loadeddata', () => v.classList.add('ffx-ready'), { once: true });
     v.addEventListener('error', () => {
       apply('default');
-      say('Could not load this video. Check that assets/bg/' + item.id + '.mp4 is uploaded.');
+      say('Could not load this video. Check that ' + item.id + '.mp4 is uploaded.');
     });
     v.src = MEDIA + item.id + '.mp4';
     if (reduceMotion()) {
