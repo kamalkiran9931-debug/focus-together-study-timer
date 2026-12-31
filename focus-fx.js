@@ -1,6 +1,6 @@
 /* Focus Room FX
    - Background picker (videos + animated colours); the choice is remembered after refresh
-   - Press animation on every button
+   - Pop-out -> Click -> Spring animation on every interactive element + floating click burst
    No dependencies. Add to each page:
      <link rel="stylesheet" href="focus-fx.css">
      <script src="focus-fx.js" defer></script>
@@ -88,7 +88,7 @@
     });
     v.src = MEDIA + item.id + '.mp4';
     if (reduceMotion()) {
-      v.classList.add('ffx-ready');          // show the still picture only
+      v.classList.add('ffx-ready');
     } else {
       v.autoplay = true;
       const p = v.play();
@@ -160,19 +160,69 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { open(false); toggle.focus(); } });
   document.addEventListener('pointerdown', e => { if (!panel.hidden && !e.target.closest('#ffx-root')) open(false); });
 
-  /* ---------- press animation on every button ---------- */
-  const PRESSABLE = 'button, [role="button"], .btn, input[type="button"], input[type="submit"]';
-  const press = t => {
-    const b = t && t.closest && t.closest(PRESSABLE);
+  /* ---------- pop-out -> click -> spring animation on interactive elements ---------- */
+  const DIRECT_PRESSABLE = 'button, a[href], [role="button"], .btn, input, select, textarea, .day, .ffx-card, label.check, .consent-line';
+  const CONTAINER_PRESSABLE = '.todo-item, .task';
+
+  function findTarget(t) {
+    if (!t || !t.closest) return null;
+    return t.closest(DIRECT_PRESSABLE) || t.closest(CONTAINER_PRESSABLE);
+  }
+
+  function spawnBurst(x, y, el) {
+    if (reduceMotion()) return;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || (x === 0 && y === 0)) {
+      const r = el.getBoundingClientRect();
+      x = r.left + r.width / 2;
+      y = r.top + r.height / 2;
+    }
+    const burst = document.createElement('span');
+    burst.className = 'ffx-burst';
+    burst.style.left = x + 'px';
+    burst.style.top = y + 'px';
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 540);
+  }
+
+  function press(target, x, y) {
+    const b = findTarget(target);
     if (!b || b.disabled || b.hasAttribute('data-no-fx') || reduceMotion()) return;
     b.classList.remove('ffx-press');
-    void b.offsetWidth;                      // restart the animation on quick repeat clicks
+    void b.offsetWidth;
     b.classList.add('ffx-press');
     clearTimeout(b._ffxTimer);
-    b._ffxTimer = setTimeout(() => b.classList.remove('ffx-press'), 600);
-  };
-  document.addEventListener('pointerdown', e => press(e.target), { passive: true });
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') press(e.target); });
+    b._ffxTimer = setTimeout(() => b.classList.remove('ffx-press'), 560);
+    spawnBurst(x, y, b);
+  }
+
+  document.addEventListener('pointerdown', e => press(e.target, e.clientX, e.clientY), { passive: true });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const el = findTarget(e.target);
+      if (el && (el.tagName === 'BUTTON' || el.tagName === 'A' || el.getAttribute('role') === 'button')) {
+        press(el, 0, 0);
+      }
+    }
+  });
+
+  // Give same-tab navigation links a quick moment so the pop-out animation is visible before switching pages
+  document.addEventListener('click', e => {
+    const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!link || reduceMotion()) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (link.target === '_blank' || link.hasAttribute('download')) return;
+    const href = link.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
+    let url;
+    try { url = new URL(link.href, location.href); } catch { return; }
+    if (url.origin !== location.origin) return;
+    e.preventDefault();
+    press(link, e.clientX, e.clientY);
+    html.classList.add('ffx-leaving');
+    setTimeout(() => { location.href = url.href; }, 175);
+  });
+
+  window.addEventListener('pageshow', () => html.classList.remove('ffx-leaving'));
 
   /* ---------- go ---------- */
   setDim();

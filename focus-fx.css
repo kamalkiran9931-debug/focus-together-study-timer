@@ -1,10 +1,10 @@
-/* Focus Room FX: background picker + button press animation.
-   Everything is scoped to #ffx-* / .ffx-* so it will not touch your own styles. */
+/* Focus Room FX: background picker + pop-out click & UI animations.
+   Scoped to #ffx-* / .ffx-* plus smooth interactive pop-out feedback. */
 
 /* ---------- background layers (sit behind the whole page) ---------- */
 #ffx-layer, #ffx-dimmer { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; overflow: hidden; }
 html.ffx-on #ffx-layer, html.ffx-on #ffx-dimmer { display: block; }
-html.ffx-on, html.ffx-on body { background: transparent !important; }
+html.ffx-on, html.ffx-on body, html.ffx-on .backdrop { background: transparent !important; }
 html.ffx-on [data-ffx-legacy] { visibility: hidden !important; }
 #ffx-layer video { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s ease; }
 #ffx-layer video.ffx-ready { opacity: 1; }
@@ -31,33 +31,33 @@ html.ffx-on [data-ffx-legacy] { visibility: hidden !important; }
   all: unset; box-sizing: border-box; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 99998;
   cursor: pointer; padding: 11px 18px; border-radius: 999px; color: #fff; font: 600 14px/1 system-ui, sans-serif;
   background: linear-gradient(135deg, #7c5cff, #00b4ff); box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-  transition: transform .15s ease, filter .15s ease;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), filter .15s ease, box-shadow .22s ease;
 }
-#ffx-toggle:hover { filter: brightness(1.12); transform: translateY(-2px); }
+#ffx-toggle:hover { filter: brightness(1.12); transform: translateY(-3px) scale(1.04); box-shadow: 0 12px 30px rgba(0, 180, 255, .36); }
 #ffx-toggle:focus-visible, #ffx-root .ffx-card:focus-visible, #ffx-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 #ffx-panel {
   position: fixed; right: 16px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 99999;
   width: min(380px, calc(100vw - 32px)); max-height: min(72vh, 600px); overflow: auto; padding: 16px; border-radius: 18px;
   color: #fff; background: rgba(15, 18, 32, .88); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); animation: ffx-pop .22s ease-out;
+  border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); animation: ffx-pop .26s cubic-bezier(.22, 1, .36, 1);
 }
 #ffx-panel[hidden] { display: none; }
-@keyframes ffx-pop { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+@keyframes ffx-pop { from { opacity: 0; transform: translateY(14px) scale(.95); } }
 
 #ffx-panel header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
 #ffx-panel h2 { margin: 0; font-size: 16px; font-weight: 700; color: #fff; }
 #ffx-panel h3 { margin: 14px 0 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .6); }
-#ffx-close { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, .1); }
-#ffx-close:hover { background: rgba(255, 255, 255, .22); }
+#ffx-close { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, .1); transition: background .18s, transform .2s; }
+#ffx-close:hover { background: rgba(255, 255, 255, .24); transform: scale(1.08); }
 
 .ffx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 #ffx-root .ffx-card {
   all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px;
   border: 2px solid transparent; background: rgba(255, 255, 255, .07); color: #fff; font: 500 12px/1.25 system-ui, sans-serif;
-  transition: transform .15s ease, border-color .2s ease, background .2s ease;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), border-color .2s ease, background .2s ease, box-shadow .2s ease;
 }
-#ffx-root .ffx-card:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .13); }
+#ffx-root .ffx-card:hover { transform: translateY(-3px) scale(1.03); background: rgba(255, 255, 255, .14); box-shadow: 0 8px 20px rgba(0, 0, 0, .28); }
 #ffx-root .ffx-card.is-on { border-color: #8b7bff; background: rgba(124, 92, 255, .22); }
 #ffx-root .ffx-card span { padding: 0 2px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ffx-thumb { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; overflow: hidden; }
@@ -66,10 +66,84 @@ html.ffx-on [data-ffx-legacy] { visibility: hidden !important; }
 #ffx-panel .ffx-dim input { flex: 1; accent-color: #8b7bff; }
 #ffx-msg { margin: 10px 0 0; min-height: 1em; font-size: 12px; color: #ffb4a8; }
 
-/* ---------- press animation for every button (added by focus-fx.js) ---------- */
-@keyframes ffx-press { 0% { scale: 1; } 35% { scale: .92; } 100% { scale: 1; } }
-@keyframes ffx-ring  { from { box-shadow: 0 0 0 0 rgba(255, 255, 255, .55); } to { box-shadow: 0 0 0 16px rgba(255, 255, 255, 0); } }
-.ffx-press { animation: ffx-press .35s ease-out, ffx-ring .55s ease-out; }
+/* ---------- global animated UI: page entrance, hover lift, pop-out -> click -> spring ---------- */
+main, .board {
+  animation: ffx-page-enter .46s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes ffx-page-enter {
+  from { opacity: 0; translate: 0 12px; scale: .985; }
+  to { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+.time-box, .todo-panel, .card, .board, .workspace {
+  transition: border-color .25s ease, box-shadow .28s ease;
+}
+.time-box:hover, .todo-panel:hover {
+  border-color: rgba(255, 255, 255, .44);
+  box-shadow: 0 18px 54px rgba(0, 0, 0, .34), 0 0 26px rgba(155, 245, 208, .12), inset 0 1px rgba(255, 255, 255, .22);
+}
+
+button, a, [role="button"], .btn, input, select, textarea, .day, .todo-item, .task {
+  transition: scale .2s cubic-bezier(.22, 1, .36, 1), translate .2s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease, background .2s ease, border-color .2s ease, filter .18s ease;
+  will-change: transform, scale;
+}
+button:not(:disabled):hover,
+.site-nav a:hover,
+.top a:hover,
+.day:hover,
+.presets button:hover,
+.filters button:hover {
+  scale: 1.03;
+  filter: brightness(1.07);
+}
+
+/* Tactile Pop-Out -> Press-In -> Spring-Back click animation */
+@keyframes ffx-pop-click {
+  0%   { scale: 1;    translate: 0 0;    filter: brightness(1); }
+  28%  { scale: 1.1;  translate: 0 -6px; filter: brightness(1.16); }
+  58%  { scale: .92;  translate: 0 2px;  filter: brightness(.95); }
+  82%  { scale: 1.03; translate: 0 -2px; filter: brightness(1.05); }
+  100% { scale: 1;    translate: 0 0;    filter: brightness(1); }
+}
+@keyframes ffx-pop-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(155, 245, 208, .65), 0 10px 26px rgba(0, 0, 0, .35); }
+  100% { box-shadow: 0 0 0 18px rgba(155, 245, 208, 0), 0 4px 14px rgba(0, 0, 0, .15); }
+}
+.ffx-press {
+  animation: ffx-pop-click .46s cubic-bezier(.22, 1, .36, 1) both, ffx-pop-ring .55s ease-out both !important;
+  position: relative;
+  z-index: 6;
+}
+
+/* Floating click burst ripple (never clipped by overflow:hidden cards) */
+.ffx-burst {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  border: 2px solid rgba(155, 245, 208, .85);
+  background: radial-gradient(circle, rgba(196, 255, 224, .38), rgba(168, 217, 255, .08) 65%, transparent 72%);
+  box-shadow: 0 0 18px rgba(155, 245, 208, .5);
+  pointer-events: none;
+  z-index: 999999;
+  animation: ffx-burst .52s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes ffx-burst {
+  0%   { opacity: .95; transform: scale(.35); }
+  65%  { opacity: .6;  transform: scale(2.35); }
+  100% { opacity: 0;   transform: scale(3.1); }
+}
+
+/* Subtle transition fade before navigating via a link */
+html.ffx-leaving main,
+html.ffx-leaving .board {
+  opacity: .55;
+  scale: .985;
+  transition: opacity .17s ease, scale .17s ease;
+}
 
 @media (max-width: 480px) { #ffx-panel { left: 8px; right: 8px; width: auto; } }
-@media (prefers-reduced-motion: reduce) { #ffx-layer, .ffx-thumb, .ffx-press, #ffx-panel { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  #ffx-layer, .ffx-thumb, .ffx-press, .ffx-burst, #ffx-panel, main, .board, .time-box, .todo-panel { animation: none !important; transition: none !important; }
+}
