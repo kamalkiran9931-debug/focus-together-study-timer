@@ -1,24 +1,258 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><title>Account & Daily Progress — Focus Room</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Account &amp; Login — Focus Room</title>
 <link rel="stylesheet" href="focus-fx.css">
 <script src="focus-fx.js" defer></script>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#293c62,#101827 65%);color:#f5f7ff;font:16px Inter,Segoe UI,Arial,sans-serif;padding:24px}.wrap{width:min(760px,100%);margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:24px}.top a,.button{color:#fff;text-decoration:none;border:1px solid #ffffff38;border-radius:12px;padding:10px 14px;background:#ffffff13}.card{border:1px solid #ffffff29;border-radius:20px;background:#111a2bd9;padding:24px;margin:16px 0;box-shadow:0 18px 45px #0003}.forms{display:grid;grid-template-columns:1fr 1fr;gap:18px}.forms form{display:grid;gap:12px}.forms h2,.card h2{margin:0 0 4px}.hint{color:#c6cee0;font-size:13px;line-height:1.55}.forms input{width:100%;height:44px;border:1px solid #ffffff40;border-radius:10px;background:#0b1220;color:white;padding:0 12px}.check{display:flex;align-items:flex-start;gap:9px;color:#dce3f2;font-size:12px;line-height:1.45}.check input{width:auto;height:auto;margin-top:3px}.button{background:linear-gradient(130deg,#7ce8cb,#a5bdff);border:0;color:#142039;font-weight:750;cursor:pointer}.alert{min-height:20px;color:#ffd4cc;font-size:13px}.data-note{border-left:3px solid #9aafff;padding-left:12px}.bar{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.day{display:grid;grid-template-columns:130px 1fr 80px;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff17;font-variant-numeric:tabular-nums}.track{height:10px;border-radius:8px;background:#ffffff17;overflow:hidden}.fill{height:100%;border-radius:8px;background:linear-gradient(90deg,#79edcb,#9aaeff)}.hidden{display:none!important}@media(max-width:600px){body{padding:14px}.forms{grid-template-columns:1fr}.card{padding:18px}.day{grid-template-columns:95px 1fr 60px;font-size:12px}}
-</style></head><body><main class="wrap"><header class="top"><a href="/">← Focus Room</a><span>Account · Daily progress</span></header>
-<section id="loading" class="card">Checking database connection…</section>
-<section id="auth" class="card hidden"><h1>Focus Room account</h1><p class="hint data-note">Creating an account saves your username and daily study seconds so you can see your own progress. The site owner can see usernames and daily totals in the private admin view. You can delete your account and saved totals. We do not ask for your email or real name. Sign-up is optional.</p><div class="forms"><form id="register"><h2>Create account</h2><input name="username" minlength="3" maxlength="24" autocomplete="username" placeholder="Username (letters, numbers, _)" required><input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" placeholder="Passphrase (12+ characters)" required><label class="check"><input name="consent" type="checkbox" required><span>I understand what is saved and who can see it.</span></label><button class="button">Create account</button><p class="alert" id="registerError" aria-live="polite"></p></form><form id="login"><h2>Sign in</h2><input name="username" autocomplete="username" placeholder="Username" required><input name="password" type="password" autocomplete="current-password" placeholder="Passphrase" required><button class="button">Sign in</button><p class="alert" id="loginError" aria-live="polite"></p></form></div></section>
-<section id="profile" class="card hidden"><div class="bar"><h1 id="welcome" style="margin:0 auto 0 0">Your progress</h1><button id="logout" class="button">Sign out</button><button id="deleteAccount" class="button" style="background:#733e54;color:white">Delete account &amp; data</button></div><p class="hint">Your study time is saved by day while the timer is running and you are signed in.</p><div id="myDays"></div></section>
-<section id="admin" class="card hidden"><h2>Owner dashboard</h2><p class="hint">Daily totals from signed-in accounts. This private view is limited to the owner account.</p><div id="allDays"></div></section>
-<p id="message" class="hint" role="status"></p></main>
+:root{--ink:#f5f7ff;--muted:#bac7de;--line:rgba(255,255,255,.22);--mint:#9bf5d0;--cyan:#82eff4;--lav:#a9b8ff;--danger:#ff9dad}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px Inter,"Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 16% 0%,#304372 0,transparent 46%),radial-gradient(ellipse at 92% 96%,#4e376c 0,transparent 42%),#0e1524;padding:24px 16px 86px;overflow-x:hidden}
+button,input{font:inherit}
+.wrap{width:min(680px,100%);margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.top a,.pill{color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:10px 16px;background:rgba(16,23,40,.46);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);font-size:13px;font-weight:650;box-shadow:0 6px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.22)}
+.top .brand{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700}
+
+.card{border:1px solid rgba(255,255,255,.24);border-radius:28px;background:rgba(14,20,36,.58);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);padding:clamp(22px,4vw,34px);margin:16px 0;box-shadow:0 24px 72px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.26)}
+.auth-card{max-width:480px;margin:18px auto}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#d6fced;background:rgba(155,245,208,.14);border:1px solid rgba(155,245,208,.36);border-radius:999px;padding:4px 11px;margin-bottom:12px}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+h1{margin:0 0 6px;font-size:clamp(24px,4.5vw,32px);letter-spacing:-.025em}
+h2{margin:0 0 6px;font-size:20px;letter-spacing:-.015em}
+.hint{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0}
+
+/* Fluid segmented tab switch */
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;margin:20px 0 18px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
+.tabs button{height:40px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13.5px;font-weight:700;cursor:pointer;position:relative;z-index:1;transition:color .25s ease}
+.tabs button.active{color:#102033;background:linear-gradient(135deg,var(--mint),var(--cyan) 60%,var(--lav));box-shadow:0 6px 18px rgba(130,239,244,.32),inset 0 1px 0 rgba(255,255,255,.7)}
+
+.auth-form{display:grid;gap:13px;animation:fadeSlide .34s cubic-bezier(.22,1,.36,1) both}
+.auth-form.hidden{display:none}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.field{display:grid;gap:6px}
+.field label{font-size:11.5px;font-weight:650;letter-spacing:.04em;color:#dce5f7}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.field input{width:100%;height:46px;border:1px solid rgba(255,255,255,.24);border-radius:15px;background:rgba(8,13,24,.48);color:#fff;padding:0 14px;outline:none;font-size:14.5px;transition:border-color .2s,box-shadow .2s,background .2s}
+.pw-wrap input{padding-right:64px}
+.field input:focus{border-color:rgba(155,245,208,.85);background:rgba(8,13,24,.66);box-shadow:0 0 0 3px rgba(155,245,208,.2)}
+.pw-toggle{position:absolute;right:8px;height:30px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(255,255,255,.08);color:#dbe6fa;font-size:11.5px;font-weight:650;cursor:pointer}
+.pw-toggle:hover{background:rgba(255,255,255,.16)}
+
+.check{display:flex;gap:10px;align-items:flex-start;color:#dce3f2;font-size:12.5px;line-height:1.45;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);cursor:pointer}
+.check input{width:17px;height:17px;margin-top:1px;accent-color:var(--mint);flex:0 0 auto}
+
+.btn{height:46px;border:0;border-radius:15px;padding:0 18px;font-size:14px;font-weight:750;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.primary{background:linear-gradient(135deg,var(--mint),var(--cyan) 58%,var(--lav));color:#102033;box-shadow:0 8px 24px rgba(130,239,244,.28),inset 0 1px 0 rgba(255,255,255,.72)}
+.btn.ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn.danger{background:rgba(255,112,138,.2);color:#ffd5dd;border:1px solid rgba(255,157,173,.38)}
+.alert{min-height:18px;margin:0;color:#ffc3b8;font-size:12.5px;font-weight:550}
+.data-note{margin-top:14px;padding:11px 13px;border-radius:14px;background:rgba(169,184,255,.09);border:1px solid rgba(169,184,255,.22);font-size:12px;line-height:1.5;color:#cfd9ec}
+
+/* Setup info card when DATABASE_URL is not configured */
+.setup-steps{display:grid;gap:9px;margin:16px 0}
+.setup-step{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:11px 13px;border-radius:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-size:13px;line-height:1.5;color:#e5ecfa}
+.step-num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#102033;background:linear-gradient(135deg,var(--mint),var(--lav))}
+code{background:rgba(255,255,255,.12);border-radius:6px;padding:1px 6px;font-size:12px;color:#d6fced}
+
+/* Profile dashboard */
+.profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0 18px}
+.stat{padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}
+.stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:4px}
+.stat strong{font-size:24px;font-weight:800;color:var(--mint);font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.day{display:grid;grid-template-columns:130px 1fr 72px;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums;font-size:13.5px}
+.track{height:9px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--mint),var(--cyan),var(--lav));transition:width .5s cubic-bezier(.22,1,.36,1)}
+.hidden{display:none!important}
+@media(max-width:560px){.day{grid-template-columns:96px 1fr 56px;font-size:12px}.stats{grid-template-columns:1fr}.top .brand{display:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="top">
+    <a href="/">← Focus Room</a>
+    <span class="brand">Focus Room · Account</span>
+  </header>
+
+  <section id="loading" class="card auth-card">
+    <div class="badge"><span class="badge-dot"></span>Account</div>
+    <h2>Checking account service…</h2>
+    <p class="hint">Connecting to the Focus Room database.</p>
+  </section>
+
+  <section id="setupNeeded" class="card auth-card hidden">
+    <div class="badge"><span class="badge-dot" style="background:#ffd38a;box-shadow:0 0 10px #ffd38a"></span>One-time setup</div>
+    <h1>Login database not connected yet</h1>
+    <p class="hint">Your login, signup, and daily study tracker are already built — just add a free database URL in Render to turn them on.</p>
+    <div class="setup-steps">
+      <div class="setup-step"><span class="step-num">1</span><div>Create a free Postgres database at <strong style="color:#9bf5d0">neon.tech</strong> and copy its connection string.</div></div>
+      <div class="setup-step"><span class="step-num">2</span><div>Open <strong>Render Dashboard → focus-room-rio-adi → Environment</strong> and add <code>DATABASE_URL</code> (optional owner dashboard: <code>ADMIN_USERNAME</code> &amp; <code>ADMIN_PASSWORD</code>).</div></div>
+      <div class="setup-step"><span class="step-num">3</span><div>Save &amp; redeploy. Tables are created automatically, and Sign in / Sign up starts working right away.</div></div>
+    </div>
+    <div class="bar"><a class="btn primary" href="/">Back to Focus Timer</a><button class="btn ghost" type="button" id="retryBtn">Check again</button></div>
+  </section>
+
+  <section id="auth" class="card auth-card hidden">
+    <div class="badge"><span class="badge-dot"></span>Focus Room ID</div>
+    <h1 id="authHeading">Welcome back</h1>
+    <p class="hint" id="authSub">Sign in to sync your daily study time across sessions.</p>
+
+    <div class="tabs" role="tablist" aria-label="Account mode">
+      <button id="loginTab" class="active" type="button" role="tab" aria-selected="true">Sign in</button>
+      <button id="registerTab" type="button" role="tab" aria-selected="false">Create account</button>
+    </div>
+
+    <form id="login" class="auth-form">
+      <div class="field">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" name="username" autocomplete="username" placeholder="Your username" required>
+      </div>
+      <div class="field">
+        <label for="loginPw">Passphrase</label>
+        <div class="pw-wrap">
+          <input id="loginPw" name="password" type="password" autocomplete="current-password" placeholder="Enter your passphrase" required>
+          <button class="pw-toggle" type="button" data-pw="loginPw">Show</button>
+        </div>
+      </div>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p class="alert" id="loginError" aria-live="polite"></p>
+    </form>
+
+    <form id="register" class="auth-form hidden">
+      <div class="field">
+        <label for="regUser">Choose a username</label>
+        <input id="regUser" name="username" minlength="3" maxlength="24" autocomplete="username" placeholder="3–24 letters, numbers, or _" required>
+      </div>
+      <div class="field">
+        <label for="regPw">Create a passphrase (12+ characters)</label>
+        <div class="pw-wrap">
+          <input id="regPw" name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" placeholder="At least 12 characters" required>
+          <button class="pw-toggle" type="button" data-pw="regPw">Show</button>
+        </div>
+      </div>
+      <label class="check">
+        <input name="consent" type="checkbox" required>
+        <span>I understand that my username and daily study time are saved and visible to the site owner.</span>
+      </label>
+      <button class="btn primary" type="submit">Create account</button>
+      <p class="alert" id="registerError" aria-live="polite"></p>
+    </form>
+
+    <p class="data-note">No email or real name required. Sign-up is completely optional, and you can delete your account and saved totals at any time.</p>
+  </section>
+
+  <section id="profile" class="card hidden">
+    <div class="profile-head">
+      <div>
+        <div class="badge"><span class="badge-dot"></span>Signed in</div>
+        <h1 id="welcome">Your progress</h1>
+      </div>
+      <div class="bar">
+        <button id="logout" class="btn ghost" type="button">Sign out</button>
+        <button id="deleteAccount" class="btn danger" type="button">Delete account</button>
+      </div>
+    </div>
+    <p class="hint">Your study time is saved automatically by day while the timer is running and you are signed in.</p>
+    <div class="stats">
+      <div class="stat"><span>Total (last 30 days)</span><strong id="totalTime">0m</strong></div>
+      <div class="stat"><span>Active days</span><strong id="activeDays">0</strong></div>
+    </div>
+    <div id="myDays"></div>
+  </section>
+
+  <section id="admin" class="card hidden">
+    <div class="badge"><span class="badge-dot"></span>Owner access</div>
+    <h2>Owner dashboard</h2>
+    <p class="hint" style="margin-bottom:12px">Daily totals from signed-in accounts (private to the owner account).</p>
+    <div id="allDays"></div>
+  </section>
+
+  <p id="message" class="hint" role="status" style="text-align:center"></p>
+</main>
 <script>
 const $=id=>document.getElementById(id),loading=$('loading');
 async function request(url,options={}){const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Request failed.');return d}
 function format(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60);return h?`${h}h ${m}m`:`${m}m`}
-function draw(el,rows,admin=false){if(!rows.length){el.innerHTML='<p class="hint">No study time saved yet. Start a timer while signed in.</p>';return}const max=Math.max(1,...rows.map(r=>r.seconds));el.innerHTML=rows.map(r=>`<div class="day"><span>${admin?`${escapeHtml(r.username)} · `:''}${escapeHtml(String(r.day).slice(0,10))}</span><div class="track"><div class="fill" style="width:${Math.max(2,r.seconds/max*100)}%"></div></div><b>${format(r.seconds)}</b></div>`).join('')}
 function escapeHtml(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function show(){const {user}=await request('/api/account/me');loading.classList.add('hidden');if(!user){$('auth').classList.remove('hidden');return} $('profile').classList.remove('hidden');$('welcome').textContent=`Hi, ${user.username}`;const mine=await request('/api/progress');draw($('myDays'),mine.days);if(user.role==='admin'){const all=await request('/api/progress/admin');$('admin').classList.remove('hidden');draw($('allDays'),all.rows,true)}}
-for(const type of ['register','login'])$(type).addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,err=$(type+'Error');err.textContent='';const fd=new FormData(form);try{await request('/api/account/'+type,{method:'POST',body:JSON.stringify({username:fd.get('username'),password:fd.get('password'),consent:fd.get('consent')==='on'})});location.reload()}catch(x){err.textContent=x.message}});
+function draw(el,rows,admin=false){
+  if(!rows.length){el.innerHTML='<p class="hint">No study time saved yet. Start a timer while signed in.</p>';return}
+  const max=Math.max(1,...rows.map(r=>r.seconds));
+  el.innerHTML=rows.map(r=>`<div class="day"><span>${admin?`${escapeHtml(r.username)} · `:''}${escapeHtml(String(r.day).slice(0,10))}</span><div class="track"><div class="fill" style="width:${Math.max(2,r.seconds/max*100)}%"></div></div><b>${format(r.seconds)}</b></div>`).join('');
+}
+function switchTab(mode){
+  const isLogin=mode==='login';
+  $('loginTab').classList.toggle('active',isLogin);
+  $('registerTab').classList.toggle('active',!isLogin);
+  $('loginTab').setAttribute('aria-selected',String(isLogin));
+  $('registerTab').setAttribute('aria-selected',String(!isLogin));
+  $('login').classList.toggle('hidden',!isLogin);
+  $('register').classList.toggle('hidden',isLogin);
+  $('authHeading').textContent=isLogin?'Welcome back':'Create your account';
+  $('authSub').textContent=isLogin?'Sign in to sync your daily study time across sessions.':'Pick a username and passphrase to start tracking daily progress.';
+}
+$('loginTab').onclick=()=>switchTab('login');
+$('registerTab').onclick=()=>switchTab('register');
+document.querySelectorAll('[data-pw]').forEach(btn=>{
+  btn.onclick=()=>{
+    const input=$(btn.dataset.pw);
+    const show=input.type==='password';
+    input.type=show?'text':'password';
+    btn.textContent=show?'Hide':'Show';
+  };
+});
+$('retryBtn').onclick=()=>location.reload();
+async function show(){
+  const {user}=await request('/api/account/me');
+  loading.classList.add('hidden');
+  if(!user){$('auth').classList.remove('hidden');return}
+  $('profile').classList.remove('hidden');
+  $('welcome').textContent=`Hi, ${user.username}`;
+  const mine=await request('/api/progress');
+  const total=mine.days.reduce((s,r)=>s+(r.seconds||0),0);
+  $('totalTime').textContent=format(total);
+  $('activeDays').textContent=String(mine.days.length);
+  draw($('myDays'),mine.days);
+  if(user.role==='admin'){
+    const all=await request('/api/progress/admin');
+    $('admin').classList.remove('hidden');
+    draw($('allDays'),all.rows,true);
+  }
+}
+for(const type of ['register','login']){
+  $(type).addEventListener('submit',async e=>{
+    e.preventDefault();
+    const form=e.currentTarget,err=$(type+'Error');
+    err.textContent='';
+    const btn=form.querySelector('button[type=submit]');
+    const label=btn.textContent;
+    btn.disabled=true;btn.textContent=type==='login'?'Signing in…':'Creating…';
+    const fd=new FormData(form);
+    try{
+      await request('/api/account/'+type,{method:'POST',body:JSON.stringify({username:fd.get('username'),password:fd.get('password'),consent:fd.get('consent')==='on'})});
+      location.reload();
+    }catch(x){
+      err.textContent=x.message;
+      btn.disabled=false;btn.textContent=label;
+    }
+  });
+}
 $('logout').onclick=async()=>{await request('/api/account/logout',{method:'POST',body:'{}'});location.reload()};
-$('deleteAccount').onclick=async()=>{if(!confirm('Delete your account and all saved progress? This cannot be undone.'))return;try{await request('/api/account/delete',{method:'POST',body:'{}'});location.reload()}catch(e){$('message').textContent=e.message}};
-show().catch(e=>{loading.textContent=e.message.includes('database')?'The database is not connected yet. The owner needs to finish the free database setup.':e.message});
-</script></body></html>
+$('deleteAccount').onclick=async()=>{
+  if(!confirm('Delete your account and all saved progress? This cannot be undone.'))return;
+  try{await request('/api/account/delete',{method:'POST',body:'{}'});location.reload()}
+  catch(e){$('message').textContent=e.message}
+};
+show().catch(e=>{
+  loading.classList.add('hidden');
+  if(String(e.message||'').toLowerCase().includes('database')){$('setupNeeded').classList.remove('hidden')}
+  else{$('setupNeeded').classList.remove('hidden');$('message').textContent=e.message}
+});
+</script>
+</body>
+</html>
