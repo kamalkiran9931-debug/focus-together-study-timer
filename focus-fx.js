@@ -224,6 +224,26 @@
 
   window.addEventListener('pageshow', () => html.classList.remove('ffx-leaving'));
 
+  /* ---------- dynamic cursor-tracking glass highlight (desktop) ---------- */
+  if (!reduceMotion() && matchMedia('(hover: hover)').matches) {
+    let raf = 0, lastEv = null;
+    const GLASS = '.time-box, .todo-panel, .card, .workspace';
+    document.addEventListener('pointermove', e => {
+      lastEv = e;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const ev = lastEv;
+        if (!ev || !ev.target || !ev.target.closest) return;
+        const el = ev.target.closest(GLASS);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', ((ev.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', ((ev.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+      });
+    }, { passive: true });
+  }
+
   /* ---------- go ---------- */
   setDim();
   apply(state.id, false);
